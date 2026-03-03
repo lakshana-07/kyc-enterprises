@@ -1,0 +1,95 @@
+services:
+
+  postgres:
+    image: postgres:15
+    container_name: kyc-postgres
+    environment:
+      POSTGRES_USER: kycuser
+      POSTGRES_PASSWORD: kycpass
+      POSTGRES_DB: kycdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: kyc-redis
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: kyc-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  session-service:
+    build: ./services/session-service
+    container_name: session-service
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./shared:/app/shared
+
+  api-gateway:
+    build: ./services/api-gateway
+    container_name: api-gateway
+    depends_on:
+      - redis
+      - session-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./shared:/app/shared
+
+  otp-service:
+    build: ./services/otp-service
+    container_name: otp-service
+    depends_on:
+      - redis
+    ports:
+      - "8002:8000"
+
+  captcha-service:
+    build: ./services/captcha-service
+    container_name: captcha-service
+    ports:
+      - "8003:8000"
+
+  document-service:
+    build: ./services/document-service
+    container_name: document-service
+    ports:
+      - "8004:8000"
+
+  face-service:
+    build: ./services/face-service
+    container_name: face-service
+    ports:
+      - "8005:8000"
+
+  liveness-service:
+    build: ./services/liveness-service
+    container_name: liveness-service
+    ports:
+      - "8006:8000"
+
+  voice-service:
+    build: ./services/voice-service
+    container_name: voice-service
+    ports:
+      - "8007:8000"
+
+  scoring-service:
+    build: ./services/scoring-service
+    container_name: scoring-service
+    ports:
+      - "8008:8000"
+
+volumes:
+  pgdata:
